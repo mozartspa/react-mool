@@ -5,6 +5,7 @@ import {
   useOptionsWithEmptyOption,
 } from "./emptyOption"
 import { Filter, FilterComponent, FilterComponentProps } from "./Filter"
+import { useMultipleSelectFilterProps } from "./multipleSelectFilter"
 
 export type SelectResourceFilterProps = FilterComponentProps &
   EmptyOptionProps &
@@ -15,14 +16,16 @@ export const SelectResourceFilter: FilterComponent<SelectResourceFilterProps> = 
 ) => {
   const { emptyOption, ...filterProps } = props
   const { toWhere, ...selectProps } = filterProps
-  const extraOptions = useOptionsWithEmptyOption(props.extraOptions, emptyOption)
+  const prependOptions = useOptionsWithEmptyOption(props.prependOptions, emptyOption)
+  const multipleProps = useMultipleSelectFilterProps(props)
 
   return (
     <Filter {...filterProps}>
       {(field) => (
         <SelectResource
           {...selectProps}
-          extraOptions={extraOptions}
+          {...multipleProps}
+          prependOptions={prependOptions}
           value={field.value}
           onChange={(value: any) => {
             field.setValue(value)

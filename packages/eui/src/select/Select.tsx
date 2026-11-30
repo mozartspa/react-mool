@@ -14,7 +14,7 @@ import {
   useEuiI18n,
   useEuiTheme,
 } from "@elastic/eui"
-import { ReactNode, useMemo, useState } from "react"
+import { ReactNode, SyntheticEvent, useMemo, useRef, useState } from "react"
 import { SelectOptionList } from "./SelectOptionList"
 import { useUpdateEffect } from "rooks"
 
@@ -55,7 +55,13 @@ export type SelectProps<T = any> = {
   isLoading?: boolean
   isClearable?: boolean
   renderSearchOption?: (opt: SelectOption<T>, searchValue: string) => ReactNode
-  selectAll?: string
+  /** Label of the "select all" option, first in the list. Multiple only. */
+  selectAll?: string | false
+  /**
+   * Label of the button, in each option, selecting only that option. The button
+   * shows on the hovered or focused option. Multiple only.
+   */
+  selectOnly?: string | false
   onSelectAll?: (isSelectAllChecked: boolean) => void
   getIsSelectedAll?: (
     selectedOptions: SelectOption<T>[],
@@ -110,6 +116,7 @@ export const Select = <T extends any>(props: SelectProps<T>) => {
     isLoading,
     isClearable = false,
     selectAll,
+    selectOnly,
     onSelectAll,
     getIsSelectedAll = defaultGetIsSelectedAll,
     updateValueOnOptionsChange = false,
@@ -118,6 +125,31 @@ export const Select = <T extends any>(props: SelectProps<T>) => {
   const [isPopoverOpen, setPopoverOpen] = useState(false)
 
   const hasSelectAll = multiple && selectAll ? true : false
+
+  // Latest `onChange`, so that the options do not change with it
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
+
+  // `append` of the option, with the "select only" button if enabled
+  const optionAppend = useMemo(() => {
+    if (!multiple || !selectOnly) {
+      return (o: SelectOption<T>) => o.append
+    }
+    return (o: SelectOption<T>) => {
+      if (o.isGroupLabel || o.disabled) {
+        return o.append
+      }
+      return (
+        <>
+          {o.append}
+          <SelectOnlyButton
+            label={selectOnly}
+            onClick={() => (onChangeRef.current as any)?.([o.value])}
+          />
+        </>
+      )
+    }
+  }, [multiple, selectOnly])
 
   const togglePopover = () => setPopoverOpen((val) => !val)
 
@@ -144,16 +176,17 @@ export const Select = <T extends any>(props: SelectProps<T>) => {
 
   // select option list options
   const selectOptionsListOptions = useMemo(() => {
+    const opts = options.map((o) => ({ ...o, append: optionAppend(o) }))
     if (hasSelectAll && selectAll) {
       const selectAllOption: SelectOption = {
         label: selectAll,
         value: SELECT_ALL_KEY,
       }
-      return [selectAllOption, ...options]
+      return [selectAllOption, ...opts]
     } else {
-      return options
+      return opts
     }
-  }, [options, hasSelectAll, selectAll])
+  }, [options, hasSelectAll, selectAll, optionAppend])
 
   const isSelectedAll = useMemo(() => {
     if (hasSelectAll) {
@@ -174,7 +207,7 @@ export const Select = <T extends any>(props: SelectProps<T>) => {
         searchableLabel: o.searchableLabel,
         disabled: o.disabled,
         checked: isChecked ? "on" : undefined,
-        append: o.append,
+        append: optionAppend(o),
         prepend: o.prepend,
         isGroupLabel: o.isGroupLabel,
         data: {
@@ -193,7 +226,15 @@ export const Select = <T extends any>(props: SelectProps<T>) => {
     }
 
     return opts
-  }, [options, value, selectOptionKeys, hasSelectAll, selectAll, isSelectedAll])
+  }, [
+    options,
+    value,
+    selectOptionKeys,
+    hasSelectAll,
+    selectAll,
+    isSelectedAll,
+    optionAppend,
+  ])
 
   const onChangeSafe = (
     valueOrValues: T | (T | null | undefined)[] | null | undefined
@@ -458,6 +499,26 @@ export const Select = <T extends any>(props: SelectProps<T>) => {
       </EuiPopover>
     )
   }
+}
+
+// A span, not a button: in SelectOptionList the option is itself a button
+const SelectOnlyButton = ({ label, onClick }: { label: string; onClick: () => void }) => {
+  return (
+    <span
+      className="muiSelect__selectOnly"
+      role="button"
+      title={label}
+      aria-label={label}
+      onClick={(ev: SyntheticEvent) => {
+        // Do not toggle the option
+        ev.stopPropagation()
+        ev.preventDefault()
+        onClick()
+      }}
+    >
+      <EuiIcon type="pin" size="s" />
+    </span>
+  )
 }
 
 // Replicates EuiFormControlLayoutClearButton (used by EuiComboBox), which is not exported by EUI

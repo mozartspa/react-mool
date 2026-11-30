@@ -74,6 +74,8 @@ const euiMessages: EuiMessages = {
       reset_filters: "Reimposta tutti i filtri",
       toggle_filter_menu: "Mostra/nascondi il menu dei filtri",
       empty_option: "(vuoto)",
+      select_all: "Seleziona tutto",
+      select_only: "Seleziona solo questo elemento",
     },
     confirm: {
       cancel: "Annulla",
