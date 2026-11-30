@@ -24,7 +24,7 @@ export type EmptyOptionProps = {
   emptyOption?: EmptyOption
 }
 
-/** `options` followed by the "(empty)" option, if `emptyOption` is set. */
+/** `options` preceded by the "(empty)" option, if `emptyOption` is set. */
 export function useOptionsWithEmptyOption<T>(
   options: SelectOption<T>[],
   emptyOption: EmptyOption | undefined
@@ -50,7 +50,7 @@ export function useOptionsWithEmptyOption<T>(
       label,
       append: <EuiIcon type="tokenNull" />,
     } as SelectOption<any>
-    return [...(options ?? []), option]
+    return [option, ...(options ?? [])]
   }, [options, enabled, label])
 }
 

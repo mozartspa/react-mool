@@ -57,6 +57,8 @@ export const englishEuiMessages = {
       reset_filters: "Reset all filters",
       toggle_filter_menu: "Toggle filter menu",
       empty_option: "(empty)",
+      select_all: "Select all",
+      select_only: "Select only this item",
     },
     confirm: {
       cancel: "Cancel",

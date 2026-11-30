@@ -19,6 +19,8 @@ export type SelectResourceProps<TRecord = any, TFilter = any> = Omit<
   toOptions?: (records: TRecord[]) => SelectOption[]
   /** Options added after the ones of the records, once they are loaded. */
   extraOptions?: SelectOption[]
+  /** Options added before the ones of the records, once they are loaded. */
+  prependOptions?: SelectOption[]
 }
 
 export const SelectResource = <TRecord extends any, TFilter>(
@@ -32,6 +34,7 @@ export const SelectResource = <TRecord extends any, TFilter>(
     maxSize = 2000,
     toOptions,
     extraOptions,
+    prependOptions,
     ...rest
   } = props
 
@@ -60,8 +63,8 @@ export const SelectResource = <TRecord extends any, TFilter>(
           return opt
         })
 
-    return extraOptions ? [...options, ...extraOptions] : options
-  }, [query.data, toOptions, extraOptions, getId, getName])
+    return [...(prependOptions ?? []), ...options, ...(extraOptions ?? [])]
+  }, [query.data, toOptions, extraOptions, prependOptions, getId, getName])
 
   return (
     <Select {...rest} options={options} isLoading={rest.isLoading ?? query.isLoading} />
